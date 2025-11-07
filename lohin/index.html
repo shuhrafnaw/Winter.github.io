@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>立冬礼物 ❄️</title>
+  <style>
+    body {
+      margin: 0;
+      background: linear-gradient(to bottom, #e0f7fa, #f0f4f8);
+      overflow: hidden;
+      font-family: "Microsoft YaHei", sans-serif;
+    }
+
+    #container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 飘雪动画 */
+    .snowflake {
+      position: fixed;
+      top: 0;
+      color: #fff;
+      font-size: 10px;
+      user-select: none;
+      pointer-events: none;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(360deg); opacity: 0.8; }
+    }
+
+    /* 弹出卡片 */
+    .card {
+      position: absolute;
+      background: #fff;
+      width: 280px; /* 固定宽度 */
+      padding: 12px 16px;
+      border-radius: 18px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      transition: all 1s ease;
+      opacity: 0;
+      transform: scale(0.5);
+      font-size: 16px;
+    }
+    .card.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .name {
+      font-weight: bold;
+      color: #e91e63;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    /* 初始弹窗 */
+    .dialog {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      padding: 20px;
+      text-align: center;
+      z-index: 999;
+    }
+
+    /* 音乐按钮 */
+    #music-control {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(255,255,255,0.8);
+      border-radius: 50%;
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      font-size: 22px;
+      color: #1976d2;
+      transition: transform 0.3s ease;
+      z-index: 999;
+    }
+    #music-control.playing {
+      transform: rotate(360deg);
+    }
+
+    /* 最后一个特别弹窗 */
+    .final-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 240, 245, 0.95);
+      border: 2px solid #ff69b4;
+      border-radius: 20px;
+      padding: 30px 50px;
+      font-size: 28px;
+      color: #e91e63;
+      font-weight: bold;
+      box-shadow: 0 0 25px rgba(255,182,193,0.8);
+      opacity: 0;
+      animation: fadeIn 2s forwards, pulse 2s infinite 2s;
+      text-align: center;
+      z-index: 10000;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translate(-50%, -60%) scale(0.8); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 20px #ffb6c1; }
+      50% { box-shadow: 0 0 40px #ff69b4; }
+    }
+    /* 结束动画弹窗 */
+  .end-popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    background: rgba(255, 240, 245, 0.95);
+    border: 2px solid #ff69b4;
+    border-radius: 25px;
+    padding: 40px 80px;
+    font-size: 36px;
+    color: #e91e63;
+    font-weight: bold;
+    opacity: 0;
+    box-shadow: 0 0 30px rgba(255,182,193,0.7);
+    transition: all 1s ease;
+    z-index: 9999;
+  }
+  .end-popup.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    animation: pulseHeart 2s infinite;
+  }
+
+  @keyframes pulseHeart {
+    0%, 100% { box-shadow: 0 0 20px #ffb6c1; }
+    50% { box-shadow: 0 0 40px #ff69b4; }
+  }
+  /* 背景渐变动画 */
+  @keyframes bgToPink {
+    0% { background: linear-gradient(to bottom, #e0f7fa, #f0f4f8); }
+    100% { background: linear-gradient(to bottom, #ffe6f0, #ffc1dc); }
+  }
+  body.pink-bg {
+    animation: bgToPink 3s forwards;
+  }
+
+  </style>
+</head>
+<body>
+  <div id="container"></div>
+
+  <!-- 初始弹窗 -->
+  <div id="dialog" class="dialog">
+    <h3>立冬礼物 🎁</h3>
+    <p>您有一份立冬礼物，确定要打开吗？</p>
+    <button onclick="startAnimation()">确定</button>
+  </div>
+
+  <!-- 音乐播放控制按钮 -->
+  <div id="music-control" title="播放/暂停音乐">🎵</div>
+
+  <!-- 背景音乐 -->
+  <audio id="bgm" loop preload="auto" src="./神秘立冬礼物❄️.mp3"></audio>
+
+  <script>
+    const messages = [
+      { text: "阿灵记得好好吃饭" ,name: "提示"},
+      { text: "愿阿灵所有烦恼都消失" ,name: "提示"},
+      { text: "阿灵要保持微笑呀" ,name: "提示"},
+      { text: "学会爱自己啊阿灵" ,name: "提示"},
+      { text: "祝阿灵梦想成真" ,name: "提示"},
+      { text: "阿灵每天都要元气满满" ,name: "提示"},
+      { text: "阿灵要早睡早起" ,name: "提示"},
+      { text: "冬天阿灵要多喝热水" ,name: "提示"},
+      { text: "珍惜每一刻" ,name: "提示"},
+      { text: "期待下一次见面" ,name: "提示"},
+        { text: "阿灵要记得多穿衣服，别着凉了", name: "提示" },
+  { text: "今天也要元气满满地出发哦阿灵", name: "提示" },
+  { text: "阿灵的笑容，连冬天都变温柔了", name: "提示" },
+  { text: "放慢脚步，世界也会对阿灵温柔一点", name: "提示" },
+  { text: "阿灵的小心愿，都会一点点实现的", name: "提示" },
+  { text: "即使是阴天，也要做闪闪发光的阿灵", name: "提示" },
+  { text: "累了就休息一下吧，阿灵不需要逞强", name: "提示" },
+  { text: "阿灵的努力，都会有回报的", name: "提示" },
+  { text: "阿灵要相信，一切都会越来越好", name: "提示" },
+  { text: "阿灵的温柔，是世界上最珍贵的礼物", name: "提示" },
+
+  { text: "立冬快乐呀阿灵，记得添衣保暖", name: "提示" },
+  { text: "阿灵的笑，是最美的冬日阳光", name: "提示" },
+  { text: "风再冷，也挡不住阿灵的可爱", name: "提示" },
+  { text: "阿灵要好好休息，不要熬夜哦", name: "提示" },
+  { text: "别忘了给自己一个拥抱，阿灵辛苦啦", name: "提示" },
+  { text: "每个今天都值得被温柔对待，阿灵", name: "提示" },
+  { text: "阿灵的世界要充满光和温暖", name: "提示" },
+  { text: "做自己喜欢的事，就是最棒的阿灵", name: "提示" },
+  { text: "阿灵要学会放下，轻松一点也没关系", name: "提示" },
+  { text: "无论多远，都有我在为阿灵加油", name: "提示" },
+
+  { text: "阿灵要开心地迎接每一个明天", name: "提示" },
+  { text: "阿灵的温柔，会被温柔地回应", name: "提示" },
+  { text: "有阳光的日子，去晒晒心情吧阿灵", name: "提示" },
+  { text: "阿灵的小梦想，会慢慢长大", name: "提示" },
+  { text: "阿灵的善良，是冬天里最暖的风", name: "提示" },
+  { text: "风雪不大，阿灵的勇气更大", name: "提示" },
+  { text: "每个努力的阿灵，都值得被拥抱", name: "提示" },
+  { text: "阿灵要记得，温柔地对待自己", name: "提示" },
+  { text: "阿灵别怕未来，慢慢走就好", name: "提示" },
+  { text: "世界那么大，也要留点温柔给自己", name: "提示" },
+
+  { text: "阿灵今天也要可可爱爱地生活", name: "提示" },
+  { text: "笑一笑，冬天也会变得更暖一点", name: "提示" },
+  { text: "阿灵是最棒的，不需要怀疑自己", name: "提示" },
+  { text: "风轻轻吹，阿灵要更温柔一点", name: "提示" },
+  { text: "阿灵记得，幸福是自己一点点堆起来的", name: "提示" },
+  { text: "阿灵的世界，要有热茶、有笑、有梦", name: "提示" },
+  { text: "被爱包围的阿灵，会更勇敢", name: "提示" },
+  { text: "愿阿灵的每一天，都闪闪发光", name: "提示" },
+  { text: "阿灵的小宇宙，永远温暖明亮", name: "提示" },
+    { text: "阿灵要相信自己，就是最好的开始", name: "提示" },
+  { text: "雪落无声，阿灵的心也要静静发光", name: "提示" },
+  { text: "阿灵，温柔不是弱，是一种力量", name: "提示" },
+  { text: "一杯热奶茶，刚好温暖阿灵的手", name: "提示" },
+  { text: "阿灵要勇敢一点，生活会更甜", name: "提示" },
+  { text: "记得抬头看看星星，它们在为你闪烁", name: "提示" },
+  { text: "世界有点冷，但阿灵要暖一点", name: "提示" },
+  { text: "阿灵的温柔，是这个冬天最美的诗", name: "提示" },
+  { text: "阿灵，别害怕风雪，你是光", name: "提示" },
+  { text: "记得常常笑一笑，幸福就会靠近阿灵", name: "提示" },
+
+  { text: "阿灵要相信，一切相遇都有意义", name: "提示" },
+  { text: "冬天的风很冷，但阿灵的心要热", name: "提示" },
+  { text: "阿灵要学会给自己鼓掌", name: "提示" },
+  { text: "愿阿灵的生活里充满小确幸", name: "提示" },
+  { text: "阿灵，慢一点没关系，风景在路上", name: "提示" },
+  { text: "阿灵要常常被温柔包围", name: "提示" },
+  { text: "阿灵要多照顾自己一点点", name: "提示" },
+  { text: "天冷了，阿灵要多喝热汤", name: "提示" },
+  { text: "阿灵的心情，也值得被小心呵护", name: "提示" },
+  { text: "阿灵要相信，自己也值得被爱", name: "提示" },
+
+  { text: "冬夜的灯光，也在等阿灵回家", name: "提示" },
+  { text: "阿灵的笑，是最温暖的治愈", name: "提示" },
+  { text: "阿灵要勇敢去追喜欢的事", name: "提示" },
+  { text: "每一个冬天，阿灵都更懂自己一点", name: "提示" },
+  { text: "阿灵要相信，明天一定更好", name: "提示" },
+  { text: "阿灵的温柔，是世界的幸运", name: "提示" },
+  { text: "阿灵要给自己一点掌声", name: "提示" },
+  { text: "阿灵要多去看看星星和月亮", name: "提示" },
+  { text: "阿灵的善良，会让世界变得更柔软", name: "提示" },
+  { text: "愿阿灵的笑永远真诚又明亮", name: "提示" },
+
+  { text: "阿灵要勇敢表达自己的心意", name: "提示" },
+  { text: "有风的日子，也别忘了披上笑容", name: "提示" },
+  { text: "阿灵的每一步，都是风景", name: "提示" },
+  { text: "阿灵要学会和自己和解", name: "提示" },
+  { text: "阿灵要多看看阳光照进屋子的样子", name: "提示" },
+  { text: "阿灵要为自己准备一份温柔", name: "提示" },
+  { text: "阿灵要珍惜身边的温暖", name: "提示" },
+  { text: "阿灵要相信，小小的改变也能闪光", name: "提示" },
+  { text: "阿灵要慢慢地，也要坚定地前行", name: "提示" },
+  { text: "阿灵要永远温柔，也要永远勇敢", name: "提示" },
+
+  { text: "阿灵要相信，这个冬天会有奇迹", name: "提示" },
+  { text: "阿灵要学会享受安静的时光", name: "提示" },
+  { text: "阿灵的世界要有爱、有梦、有笑", name: "提示" },
+  { text: "阿灵要记得感谢生活的小确幸", name: "提示" },
+  { text: "阿灵的存在，就是世界的温柔", name: "提示" },
+  { text: "愿阿灵所有的努力，都有温暖的回应", name: "提示" },
+  { text: "阿灵要相信，自己值得拥有一切美好", name: "提示" },
+  { text: "雪落下时，阿灵要记得许个愿", name: "提示" },
+  { text: "阿灵要保持善良，也要被温柔以待", name: "提示" },
+  { text: "阿灵的故事，一定会有美好的结局", name: "提示" }
+];
+
+    /** 创建卡片 */
+    function createCard(msg, index) {
+      const div = document.createElement('div');
+      div.className = 'card';
+      const colors = ['#ffe0e0', '#e0f7fa', '#f3e5f5', '#fff9c4', '#e8f5e9'];
+      div.style.background = colors[Math.floor(Math.random() * colors.length)];
+      div.innerHTML = `<span class="name">${msg.name}</span>${msg.text}`;
+      document.getElementById('container').appendChild(div);
+      return div;
+    }
+
+    /** 开始动画 */
+    function startAnimation() {
+      document.getElementById('dialog').remove();
+      const cards = messages.map((m, i) => createCard(m, i));
+
+      // 阶段1：依次显示 + 爱心轨迹
+      cards.forEach((card, i) => {
+        setTimeout(() => {
+          card.classList.add('show');
+          const N = cards.length;
+          const t = Math.PI * 2 * i / N;
+          const x = 16 * Math.sin(t) ** 3;
+          const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+          const heartScale = 25; // 爱心放大倍数
+          card.style.left = (x * heartScale + window.innerWidth / 2 - 140) + 'px';
+          card.style.top = (-y * heartScale + window.innerHeight / 2 - 50) + 'px';
+        }, i * 300);
+      });
+
+      const totalShowTime = messages.length * 300 + 1000;
+
+      // 阶段2：放大心形
+      setTimeout(() => {
+        cards.forEach(c => c.style.transform = "scale(1.15)");
+      }, totalShowTime);
+
+      // 阶段3：散开
+      setTimeout(() => {
+        cards.forEach(c => {
+          c.style.left = Math.random() * (window.innerWidth - 250) + 'px';
+          c.style.top = Math.random() * (window.innerHeight - 100) + 'px';
+          c.style.transform = "scale(1)";
+        });
+      }, totalShowTime + 3000);
+
+      // 阶段4：散开后显示结束动画
+      setTimeout(() => {
+        showEndPopup();
+      }, totalShowTime + 6000); // 散开后等4秒再显示
+
+      startSnow();
+      playMusic();
+    }
+
+    /** 飘雪效果 */
+    function startSnow() {
+      const snowContainer = document.body;
+      setInterval(() => {
+        const snow = document.createElement('div');
+        snow.className = 'snowflake';
+        snow.textContent = '❄';
+        snow.style.left = Math.random() * window.innerWidth + 'px';
+        snow.style.fontSize = 10 + Math.random() * 20 + 'px';
+        snow.style.animationDuration = 5 + Math.random() * 5 + 's';
+        snow.style.opacity = Math.random();
+        snowContainer.appendChild(snow);
+        setTimeout(() => snow.remove(), 10000);
+      }, 150);
+    }
+
+    /** 音乐控制 */
+    const bgm = document.getElementById('bgm');
+    const musicBtn = document.getElementById('music-control');
+    let isPlaying = false;
+
+    function playMusic() {
+      bgm.loop = true;
+      bgm.play().then(() => {
+        isPlaying = true;
+        musicBtn.classList.add('playing');
+      }).catch(() => console.log('需点击页面触发播放'));
+    }
+
+    musicBtn.addEventListener('click', () => {
+      if (isPlaying) {
+        bgm.pause();
+        musicBtn.classList.remove('playing');
+        isPlaying = false;
+      } else {
+        bgm.play();
+        musicBtn.classList.add('playing');
+        isPlaying = true;
+      }
+    });
+
+    window.addEventListener('load', playMusic);
+
+    // 结束动画弹窗
+    function showEndPopup() {
+      const popup = document.createElement('div');
+      popup.className = 'end-popup';
+      popup.innerHTML = '💖 阿灵，我想你了 💖';
+      document.body.appendChild(popup);
+      
+      setTimeout(() => popup.classList.add('show'), 100);
+    }
+
+  </script>
+</body>
+</html>
